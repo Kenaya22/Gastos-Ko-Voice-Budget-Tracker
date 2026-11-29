@@ -20,4 +20,23 @@ for (const [text, amount, category, type] of cases) {
   assert.strictEqual(r.type, type, text);
 }
 assert.strictEqual(parse('hello'), null);
-console.log(`All ${cases.length + 1} parser tests passed ✅`);
+
+// budget duration
+const { parseDuration, parseYesNo, parseCommand } = require('./parser.js');
+const now = new Date(2026, 10, 10).getTime(); // Nov 10
+const durations = [['isang linggo', 7], ['15 araw', 15], ['dalawang linggo', 14], ['isang buwan', 30], ['two weeks', 14], ['hanggang sweldo', 6], ['hanggang katapusan', 21]];
+for (const [text, days] of durations) assert.strictEqual(parseDuration(text, now).days, days, text);
+assert.strictEqual(parseDuration('blah', now), null);
+
+// yes / no
+assert.strictEqual(parseYesNo('oo tama'), true);
+assert.strictEqual(parseYesNo('hindi, ulitin'), false);
+assert.strictEqual(parseYesNo('ewan'), null);
+
+// voice commands
+const cmds = [['magkano pa natitira', 'balance'], ['how much is left', 'balance'], ['magkano nagastos ko ngayon', 'today'],
+  ['bagong budget', 'setup'], ['dagdag budget 500', 'addBudget'], ['undo', 'undo'], ['burahin yung huli', 'undo'],
+  ['saan napunta', 'summary'], ['tulong', 'help'], ['Jollibee 180', 'add'], ['developer', 'dev'], ['asdf', 'unknown']];
+for (const [text, cmd] of cmds) assert.strictEqual(parseCommand(text).cmd, cmd, text);
+
+console.log(`All ${cases.length + 1 + durations.length + 4 + cmds.length} tests passed ✅`);

@@ -138,7 +138,73 @@
     return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
   }
 
-  const api = { parse, CATEGORIES, extractAmount, detectCategory, toISODate };
+
+  // ---------- budget duration: "isang linggo", "15 araw", "hanggang sweldo", "a month" ----------
+  function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function daysBetween(a, b) { // inclusive day count from a to b
+    const A = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+    const B = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((B - A) / 864e5) + 1;
+  }
+  function parseDuration(input, now = Date.now()) {
+    const text = norm(input);
+    if (!text) return null;
+    const today = new Date(now);
+    if (/(katapusan|end of (the )?month|hanggang (sa )?(dulo|katapusan))/.test(text)) {
+      const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      return { days: daysBetween(today, end), label: 'hanggang katapusan' };
+    }
+    if (/(kinsenas|sweldo|suweldo|sahod|payday|pay day)/.test(text)) {
+      // PH paydays: 15th and end of month
+      let end = today.getDate() < 15 ? new Date(today.getFullYear(), today.getMonth(), 15)
+                                     : new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      if (daysBetween(today, end) < 2) end = today.getDate() < 15 ? new Date(today.getFullYear(), today.getMonth() + 1, 0)
+                                                                  : new Date(today.getFullYear(), today.getMonth() + 1, 15);
+      return { days: daysBetween(today, end), label: 'hanggang sweldo' };
+    }
+    const amt = extractAmount(text);
+    let n = amt ? amt.value : (/\b(a|an|one|isa|isang)\b/.test(text) || /(linggo|week|buwan|month|taon|year)/.test(text) ? 1 : null);
+    if (/\b(half|kalahating?)\b/.test(text) && !amt) n = 0.5;
+    if (n == null || !(n > 0)) return null;
+    let unit = 1, word = 'araw';
+    if (/(linggo|week)/.test(text)) { unit = 7; word = 'linggo'; }
+    else if (/(buwan|month)/.test(text)) { unit = 30; word = 'buwan'; }
+    else if (/(taon|year)/.test(text)) { unit = 365; word = 'taon'; }
+    const days = Math.max(1, Math.min(366, Math.round(n * unit)));
+    return { days, label: unit === 1 ? days + ' araw' : (n === 1 ? '1 ' + word : n + ' ' + word) };
+  }
+
+  const YES = /\b(oo|opo|oho|yes|yeah|yup|yep|tama|sige|okay|ok|correct|go|ayos|game|g)\b/;
+  const NO = /\b(hindi|hinde|no|nope|mali|ulit|ulitin|wrong|change|palitan|cancel)\b/;
+  function parseYesNo(input) {
+    const t = norm(input);
+    if (NO.test(t)) return false;
+    if (YES.test(t)) return true;
+    return null;
+  }
+
+  // ---------- voice commands ----------
+  function parseCommand(input, now = Date.now()) {
+    const t = norm(input).replace(/[?!.]/g, '');
+    if (!t) return null;
+    const amt = extractAmount(t);
+    if (/(tulong|help|commands?|ano.*(pwede|puwede|kaya)|what can you do)/.test(t)) return { cmd: 'help' };
+    if (/(bagong budget|new budget|panibagong budget|palitan.*budget|change.*budget|reset.*budget|set.*budget|budget ulit|ulitin.*budget|setup)/.test(t)) return { cmd: 'setup' };
+    if (/(dagdag|dagdagan|add|plus).*budget|budget.*(dagdag|add)/.test(t) && amt) return { cmd: 'addBudget', amount: amt.value };
+    if (/(undo|bawiin|burahin|bura|delete|tanggalin|alisin|remove).*(huli|last|yun|iyon|kanina)|^(undo|bawiin)$|mali yun/.test(t)) return { cmd: 'undo' };
+    if (/(saan napunta|summary|buod|breakdown|report|ulat|saan ko ginastos|where did)/.test(t)) return { cmd: 'summary' };
+    if (!amt && /(ngayong araw|ngayon|today|kanina)/.test(t) && /(nagastos|gastos|ginastos|spent|spend|gumastos)/.test(t)) return { cmd: 'today' };
+    if (!amt && /(natitira|natira|balance|left|remaining|magkano pa|how much|budget ko|pera ko|kada araw|per day|daily)/.test(t)) return { cmd: 'balance' };
+    if (/(developer|gumawa|about|tungkol)/.test(t) && !amt) return { cmd: 'dev' };
+    if (/^(home|bahay|balik|back)$/.test(t)) return { cmd: 'home' };
+    if (/(tumahimik|tahimik|mute|quiet|wag ka magsalita|huwag magsalita)/.test(t)) return { cmd: 'mute' };
+    if (/(magsalita ka|unmute|speak)/.test(t)) return { cmd: 'unmute' };
+    const tx = parse(input, now);
+    if (tx) return { cmd: 'add', tx };
+    return { cmd: 'unknown' };
+  }
+
+  const api = { parse, CATEGORIES, extractAmount, detectCategory, toISODate, parseDuration, parseYesNo, parseCommand, daysBetween, addDays, norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GastosParser = api;
 })(typeof window !== 'undefined' ? window : globalThis);

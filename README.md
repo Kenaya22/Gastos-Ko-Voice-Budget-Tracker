@@ -2,15 +2,28 @@
 
 **Sabihin mo lang ang gastos mo.** Tap the mic, say *"Jollibee 180"* or *"pamasahe 25"*, and it's saved and categorized automatically.
 
-## Features
-- 🎤 **Voice input** in Tagalog, Taglish or English (Chrome / Android / Edge)
-- 🧠 Understands `1,500`, `2.5k`, *"isang libo limang daan"*, *"kahapon"* (yesterday)
-- 🏷️ Auto-categories: Pagkain, Transportasyon, Bills, Grocery, Shopping, Kalusugan, Libangan, Edukasyon, Pamilya
-- 💰 Income detection (*sweldo, sahod, bonus…*)
-- 📊 Monthly budget, remaining balance, daily allowance, 80% / over-budget warnings
-- ✏️ Tap any item to edit; ✕ to delete
-- ⬇️ Export CSV (opens in Excel / Google Sheets), backup & restore JSON
-- 📲 Installable app (PWA), works offline. Data stays on your device.
+## Pages
+- **Loading** — animated splash screen
+- **Setup** — the app *asks you by voice*: how much is your budget, how long (1 week, 15 days, *hanggang sweldo*…), and what it's for
+- **Home** — remaining budget, daily allowance, today's spending, categories, transactions, big mic
+- **Developer** — about the developer & app, voice commands, settings, diagnostics, backup
+
+## Voice commands
+| Say | Does |
+|---|---|
+| "Jollibee 180", "pamasahe 25", "kape 120 kahapon" | add expense (auto category) |
+| "Sweldo 15000" | add income |
+| "Magkano pa natitira?" | remaining + daily allowance |
+| "Magkano nagastos ko ngayon?" | today's spending |
+| "Saan napunta?" | top categories |
+| "Undo" | delete last entry |
+| "Dagdag budget 500" | add to budget |
+| "Bagong budget" | new budget (voice setup) |
+| "Tahimik" / "Magsalita ka" | talk-back off / on |
+| "Tulong" | help |
+
+The app talks back with the answer. Buttons and typing work too.
+Full app spec / AI prompt: [PROMPT.md](PROMPT.md)
 
 ## Open / Share
 - **Live link (after GitHub Pages is on):** `https://kenaya22.github.io/Gastos-Ko-Voice-Budget-Tracker/`
