@@ -18,8 +18,8 @@
   (voice needs the app served over https, e.g. the live link above)
 
 ### Turn on the live link (one time)
-Repo **Settings ▸ Pages ▸ Build and deployment ▸ Source: GitHub Actions**, then re-run the
-"Deploy to GitHub Pages" workflow in the **Actions** tab.
+Repo **Settings ▸ Pages ▸ Source: Deploy from a branch ▸** pick this branch, folder **/ (root)** ▸ **Save**.
+Wait 1–2 minutes and the live link works.
 
 ### Install on your phone
 Open the live link in Chrome ▸ tap **📲 I-install** (or menu ▸ *Add to Home screen*).
