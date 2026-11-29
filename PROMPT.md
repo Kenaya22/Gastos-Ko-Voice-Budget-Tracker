@@ -20,7 +20,7 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 > - App logo (rounded square, mic with a ₱ sign) that pops in, with pulsing rings around it.
 > - "Gastos **Ko**" title + tagline *"Sabihin mo lang ang gastos mo."*
 > - Progress bar with changing status text: *Binubuksan ang wallet… → Inihahanda ang mikropono… → Kinukuha ang mga boses… → Kinakarga ang mga gastos mo… → Handa na!*
-> - Footer: *by Kenaya22 · v2.0*. Takes about 2 seconds; tap to skip.
+> - Footer: *by K & A Studios · v2.1*. Takes about 2 seconds; tap to skip.
 > - Goes to **Setup** if there is no budget yet, otherwise to **Home**.
 >
 > **2. Setup (voice budget wizard)**: a chat where the app asks out loud and the user answers by voice:
@@ -49,7 +49,7 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 > - Speaking on this page adds to the selected day unless another date is said.
 >
 > **5. Developer page**
-> - Developer card: avatar, **Kenaya22**, "Developer · Gastos Ko", link to github.com/Kenaya22.
+> - Developer card: avatar "K&A", **K & A Studios**, "Developer · Gastos Ko", link to github.com/Kenaya22, footer "© K & A Studios".
 > - About the app: name, version, tech used, where data is stored, link to the repo.
 > - List of all voice commands.
 > - Settings: voice language (Tagalog / English PH / English US), speech speed, talk-back on/off, test voice, new budget.
