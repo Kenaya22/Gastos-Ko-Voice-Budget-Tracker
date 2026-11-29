@@ -2,7 +2,7 @@
 (function () {
   const P = window.GastosParser, V = window.Voice;
   const { CATEGORIES, toISODate } = P;
-  const VERSION = '2.0';
+  const VERSION = '2.1';
   const KEY = 'gastosko.v1';
   const $ = id => document.getElementById(id);
   const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -45,14 +45,15 @@
   // ================= router =================
   let current = 'loading';
   function go(view) {
-    if (view === 'mic') { go('home'); homeListen(); return; }
     V.abort(); V.stopSpeaking(); setListening(false);
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + view));
     current = view;
     $('tabbar').hidden = view === 'loading' || view === 'setup';
     $('tab-home').classList.toggle('on', view === 'home');
     $('tab-dev').classList.toggle('on', view === 'dev');
+    $('tab-cal').classList.toggle('on', view === 'cal');
     if (view === 'home') renderHome();
+    if (view === 'cal') renderCal();
     if (view === 'dev') renderDev();
     if (view === 'setup') wizReset();
     if (location.hash !== '#' + view && view !== 'loading') history.replaceState(null, '', '#' + view);
@@ -95,12 +96,18 @@
         const a = P.extractAmount(P.norm(text));
         if (!a || !(a.value > 0)) return 'Hindi ko nakuha ang halaga. Halimbawa: "limang libo" o "5000".';
         wiz.data.amount = Math.round(a.value * 100) / 100;
+        const rest = P.norm(text).replace(a.raw, ' ');
+        if (/(linggo|week|buwan|month|araw|day|sweldo|suweldo|sahod|kinsenas|katapusan)/.test(rest)) {
+          const d = P.parseDuration(rest);
+          if (d) { wiz.data.days = d.days; wiz.data.durationLabel = d.label; }
+        }
         return true;
       },
     },
     {
       q: () => `${peso(wiz.data.amount)}. Gaano katagal mo ito gagamitin? Halimbawa: isang linggo, labinlimang araw, o hanggang sweldo.`,
       chips: ['1 linggo', '15 araw', 'Hanggang sweldo', '1 buwan'],
+      skip: () => wiz.data.days != null,
       handle(text) {
         const d = P.parseDuration(text);
         if (!d) return 'Hindi ko naintindihan. Sabihin: "isang linggo", "15 araw", o "hanggang sweldo".';
@@ -151,14 +158,16 @@
     $('chat').appendChild(b);
     b.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  function startWizard(voice) {
+  function startWizard(voice, preset) {
     wiz.voice = voice && V.canListen;
+    if (preset) { wiz.data = Object.assign({}, preset); wiz.step = 0; while (wiz.step < STEPS.length && stepDone(wiz.step)) wiz.step++; }
     if (voice && !V.canListen) toast('Walang voice input sa browser na ito — i-type na lang.');
     $('wizIntro').hidden = true; $('wizChat').hidden = false;
     $('wizMic').disabled = !V.canListen;
-    const hello = state.plan ? 'Gumawa tayo ng bagong budget.' : 'Hi! Ako si Gastos Ko, ang budget assistant mo.';
+    const hello = preset && preset.amount ? `Sige, ${peso(preset.amount)} ang budget.` : state.plan ? 'Gumawa tayo ng bagong budget.' : 'Hi! Ako si Gastos Ko, ang budget assistant mo.';
     wizAsk(hello);
   }
+  function stepDone(i) { return (i === 0 && wiz.data.amount != null) || (STEPS[i].skip && STEPS[i].skip()); }
   async function wizAsk(prefix) {
     const s = STEPS[wiz.step];
     renderDots();
@@ -171,7 +180,7 @@
     await V.speak(q);
     $('wizMic').classList.remove('speaking');
     if (my !== wiz.token || current !== 'setup') return;
-    if (wiz.voice) wizListen();
+    if (wiz.voice) setTimeout(() => { if (my === wiz.token && current === 'setup') wizListen(); }, 350);
     else $('wizInput').focus({ preventScroll: true });
   }
   async function wizListen() {
@@ -186,7 +195,7 @@
     });
     if (my !== wiz.token) return;
     if (text) wizAnswer(text);
-    else $('wizHeard').textContent = V.errorText(err) || 'Pindutin ang mic para sumagot.';
+    else $('wizHeard').textContent = '👆 ' + (V.errorText(err) || 'Pindutin ang mic para sumagot.');
   }
   function setWizMic(on) { $('wizMic').classList.toggle('listening', on); }
   function wizAnswer(text) {
@@ -196,7 +205,7 @@
     const s = STEPS[wiz.step];
     const r = s.handle(text);
     if (r === 'done') return;
-    if (r === true) { wiz.step++; return wizAsk(s.echo ? 'Okay, ' + s.echo() + '.' : ''); }
+    if (r === true) { wiz.step++; while (wiz.step < STEPS.length - 1 && STEPS[wiz.step].skip && STEPS[wiz.step].skip()) wiz.step++; return wizAsk(s.echo ? 'Okay, ' + s.echo() + '.' : ''); }
     if (r === 'restart') { wiz.step = 0; return wizAsk('Sige, ulitin natin.'); }
     wizAsk(r); // retry same step with the hint
   }
@@ -255,19 +264,29 @@
     }).join('') : '<div class="empty">Wala pang gastos. Sabihin: "pamasahe 25" 🎤</div>';
 
     const txs = $('range').value === 'all' ? state.tx : s.inPlan;
-    const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+    const sorted = [...txs].sort(byNewest);
     let html = '', lastDay = '';
     for (const t of sorted.slice(0, 200)) {
       if (t.date !== lastDay) {
         lastDay = t.date;
         html += `<li class="day">${t.date === todayISO() ? 'Ngayon' : fmtDate(t.date, true)}</li>`;
       }
-      const c = catOf(t.category);
-      html += `<li class="item" data-id="${t.id}"><div class="ico">${c.icon}</div>
-        <div class="desc"><div>${esc(t.desc)}</div><div class="muted">${c.name}</div></div>
-        <div class="amt ${t.type === 'income' ? 'inc' : ''}">${t.type === 'income' ? '+' : '−'}${peso(t.amount)}</div></li>`;
+      html += itemHTML(t);
     }
     $('list').innerHTML = html || '<li class="empty">Wala pang transaksyon.</li>';
+  }
+  const byNewest = (a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || '') || b.created - a.created;
+  function fmtTime(t) {
+    if (!t) return '';
+    let [h, m] = t.split(':').map(Number);
+    const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    return `${h}:${String(m).padStart(2, '0')} ${ap}`;
+  }
+  function itemHTML(t) {
+    const c = catOf(t.category);
+    return `<li class="item" data-id="${t.id}"><div class="ico">${c.icon}</div>
+      <div class="desc"><div>${esc(t.desc)}</div><div class="muted">${c.name}${t.time ? ' · ' + fmtTime(t.time) : ''}</div>${t.note ? `<div class="note">📝 ${esc(t.note)}</div>` : ''}</div>
+      <div class="amt ${t.type === 'income' ? 'inc' : ''}">${t.type === 'income' ? '+' : '−'}${peso(t.amount)}</div></li>`;
   }
   function setBar(el, pct) { el.style.width = pct + '%'; el.className = pct >= 100 ? 'over' : pct >= 80 ? 'warn' : ''; }
   function fmtDate(iso, weekday) {
@@ -278,7 +297,7 @@
   // ---------- voice on home ----------
   function setListening(on) {
     $('mic').classList.toggle('listening', on);
-    document.querySelector('.mic-tab').classList.toggle('listening', on);
+    $('micTab').classList.toggle('listening', on);
   }
   async function homeListen() {
     if (!V.canListen) { toast('Walang voice sa browser na ito — gamitin ang Chrome o i-type.'); $('typed').focus(); return; }
@@ -296,6 +315,7 @@
     else $('heard').textContent = V.errorText(err) || 'Pindutin at magsalita';
   }
   $('mic').onclick = homeListen;
+  $('micTab').onclick = () => { if (current === 'cal') calListen(); else { if (current !== 'home') go('home'); homeListen(); } };
   $('cmdChips').addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { $('heard').textContent = '“' + b.dataset.say + '”'; runCommand(b.dataset.say); } });
   $('typeForm').onsubmit = e => { e.preventDefault(); const v = $('typed').value.trim(); if (v) { $('typed').value = ''; $('heard').textContent = '“' + v + '”'; runCommand(v); } };
   $('muteBtn').onclick = () => setMuted(!V.muted);
@@ -307,32 +327,62 @@
     V.speak(text);
   }
 
-  function runCommand(text) {
-    const c = P.parseCommand(text);
+  function sayDate(iso) {
+    if (iso === todayISO()) return 'ngayong araw';
+    if (iso === toISODate(P.addDays(new Date(), -1))) return 'kahapon';
+    return new Date(iso + 'T00:00').toLocaleDateString('fil-PH', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  function runCommand(text, opts = {}) {
+    const c = P.parseCommand(text, opts.now || Date.now());
     const s = stats();
     switch (c.cmd) {
       case 'add': {
         const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), ...c.tx };
-        state.tx.push(t); save(); renderHome();
+        state.tx.push(t); save(); renderHome(); if (current === 'cal') { calSel = t.date; calMonth = t.date.slice(0, 7); renderCal(); }
         const n = stats();
-        const what = t.type === 'income' ? `Kita: ${t.desc}, ${say$(t.amount)}.` : `${t.desc}, ${say$(t.amount)}.`;
+        const when = (t.date !== todayISO() ? ' para sa ' + sayDate(t.date) : '') + (t.time && (t.date !== todayISO() || /\d\s*(am|pm|a\.m|p\.m)|alas|:\d/i.test(text)) ? ', ' + fmtTime(t.time) : '');
+        const what = (t.type === 'income' ? `Kita: ${t.desc}, ${say$(t.amount)}` : `${t.desc}, ${say$(t.amount)}`) + when + '.' + (t.note ? ' May note.' : '');
         let extra = '';
         if (t.type === 'expense' && n && !n.ended) {
           extra = n.remaining < 0 ? ` Lampas ka na sa budget ng ${say$(-n.remaining)}!`
             : ` Natitira: ${say$(n.remaining)}.` + (n.todayLeft < 0 ? ' Lampas ka na sa pang-araw-araw mo.' : '');
         }
-        respond('Nai-save. ' + what + extra, `✅ ${catOf(t.category).icon} ${t.desc} · ${peso(t.amount)}`);
+        respond('Nai-save. ' + what + extra, `✅ ${catOf(t.category).icon} ${t.desc} · ${peso(t.amount)}${t.date !== todayISO() ? ' · ' + fmtDate(t.date) : ''}${t.time ? ' · ' + fmtTime(t.time) : ''}`);
         return;
       }
+      case 'setBudget': {
+        if (c.duration) {
+          const start = new Date();
+          state.plan = { id: Date.now().toString(36), amount: c.amount, days: c.duration.days, label: state.plan ? state.plan.label : 'Budget ko',
+            start: toISODate(start), end: toISODate(P.addDays(start, c.duration.days - 1)), created: Date.now() };
+          state.plans.push(state.plan); save(); go('home');
+          const n = stats();
+          return respond(`Budget mo: ${say$(c.amount)} para sa ${c.duration.days} araw. Mga ${say$(Math.floor(n.daily))} kada araw.`, `🎯 ${peso(c.amount)} · ${c.duration.days} araw`);
+        }
+        if (state.plan && !s.ended) {
+          state.plan.amount = c.amount; syncPlan(); save(); renderHome();
+          const n = stats();
+          return respond(`Okay, ginawa kong ${say$(c.amount)} ang budget mo. Natitira: ${say$(n.remaining)}, mga ${say$(Math.floor(n.daily))} kada araw.`, `🎯 Budget: ${peso(c.amount)}`);
+        }
+        go('setup'); startWizard(true, { amount: c.amount }); return;
+      }
+      case 'calendar': go('cal'); return V.speak('Kalendaryo.');
       case 'balance':
         if (!s) return go('setup');
         if (s.ended) return respond(`Tapos na ang budget period mo. Natira: ${say$(s.remaining)}. Sabihin "bagong budget" para gumawa ng bago.`);
         return respond(`May natitira kang ${say$(s.remaining)} para sa ${s.daysLeft} araw. Mga ${say$(Math.floor(s.daily))} kada araw. Pwede ka pang gumastos ng ${say$(Math.max(0, Math.floor(s.todayLeft)))} ngayong araw.`,
           `💬 ${peso(s.remaining)} natitira · ${peso(Math.floor(s.daily))}/araw`);
-      case 'today':
+      case 'today': {
         if (!s) return go('setup');
+        if (c.date && c.date !== todayISO()) {
+          const list = state.tx.filter(t => t.date === c.date && t.type === 'expense');
+          const tot = list.reduce((a, t) => a + t.amount, 0);
+          return respond(list.length ? `Noong ${sayDate(c.date)}, nakagastos ka ng ${say$(tot)} sa ${list.length} na bagay.` : `Wala kang naitalang gastos noong ${sayDate(c.date)}.`,
+            `📅 ${fmtDate(c.date, true)}: ${peso(tot)}`);
+        }
         return respond(`Ngayong araw, nakagastos ka ng ${say$(s.spentToday)}.` + (s.todayLeft >= 0 ? ` Pwede ka pang gumastos ng ${say$(Math.floor(s.todayLeft))}.` : ` Lampas ka ng ${say$(-s.todayLeft)} sa pang-araw-araw mo.`),
           `📅 Ngayon: ${peso(s.spentToday)}`);
+      }
       case 'summary': {
         if (!s) return go('setup');
         const rows = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -356,7 +406,7 @@
       case 'mute': respond('Sige, tatahimik na ako.'); setTimeout(() => setMuted(true), 1500); return;
       case 'unmute': setMuted(false); return respond('Okay, magsasalita na ulit ako.');
       case 'help':
-        return respond('Pwede mong sabihin: "kape 120" para magdagdag ng gastos; "magkano pa natitira"; "magkano nagastos ko ngayon"; "saan napunta"; "undo"; "dagdag budget 500"; o "bagong budget".',
+        return respond('Pwede mong sabihin: "kape 120" para magdagdag ng gastos; "breakfast silog Tuesday 9:10 am 150"; "budget 5000 isang linggo"; "magkano pa natitira"; "kalendaryo"; "magkano nagastos ko ngayon"; "saan napunta"; "undo"; "dagdag budget 500"; o "bagong budget".',
           '❓ Subukan: "kape 120" · "magkano pa?" · "undo"');
       default:
         return respond('Hindi ko naintindihan. Sabihin ang gastos at halaga, gaya ng "pamasahe 25". O sabihin "tulong".', '🤔 Hindi naintindihan. Subukan: "pamasahe 25"');
@@ -367,26 +417,92 @@
   // ---------- edit / delete ----------
   $('fCat').innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
   let editing = null;
-  $('list').addEventListener('click', e => {
-    const item = e.target.closest('.item'); if (!item) return;
-    const t = state.tx.find(x => x.id === item.dataset.id); if (!t) return;
+  function openEdit(id) {
+    const t = state.tx.find(x => x.id === id); if (!t) return;
     editing = t.id;
     $('fDesc').value = t.desc; $('fAmt').value = t.amount; $('fCat').value = t.category; $('fType').value = t.type; $('fDate').value = t.date;
+    $('fTime').value = t.time || ''; $('fNote').value = t.note || '';
     $('dlg').showModal();
-  });
+  }
+  $('list').addEventListener('click', openEditFromClick);
+  $('dayList').addEventListener('click', openEditFromClick);
+  function openEditFromClick(e) {
+    const item = e.target.closest('.item'); if (!item) return;
+    openEdit(item.dataset.id);
+  }
   $('dlg').addEventListener('close', () => {
     const rv = $('dlg').returnValue, t = state.tx.find(x => x.id === editing);
     editing = null;
     if (!t) return;
-    if (rv === 'delete') { state.tx = state.tx.filter(x => x !== t); save(); renderHome(); toast('Binura ✅'); return; }
+    if (rv === 'delete') { state.tx = state.tx.filter(x => x !== t); save(); renderHome(); if (current === 'cal') renderCal(); toast('Binura ✅'); return; }
     if (rv !== 'save') return;
     t.desc = $('fDesc').value.trim() || t.desc;
     t.amount = Math.max(0, parseFloat($('fAmt').value) || 0);
     t.type = $('fType').value;
     t.category = t.type === 'income' ? 'kita' : ($('fCat').value === 'kita' ? 'iba' : $('fCat').value);
     t.date = $('fDate').value || t.date;
-    save(); renderHome();
+    t.time = $('fTime').value || null;
+    t.note = $('fNote').value.trim();
+    save(); renderHome(); if (current === 'cal') renderCal();
   });
+
+  // ================= CALENDAR PAGE =================
+  let calMonth = todayISO().slice(0, 7), calSel = todayISO();
+  function shortPeso(n) { return n >= 1000 ? '₱' + (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : '₱' + Math.round(n); }
+  function renderCal() {
+    const [y, m] = calMonth.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+    $('calTitle').textContent = first.toLocaleDateString('fil-PH', { month: 'long', year: 'numeric' });
+    const s = stats();
+    const perDay = {};
+    state.tx.forEach(t => { if (t.date.startsWith(calMonth) && t.type === 'expense') perDay[t.date] = (perDay[t.date] || 0) + t.amount; });
+    const monthTotal = Object.values(perDay).reduce((a, b) => a + b, 0);
+    $('calMonthTotal').textContent = monthTotal ? 'Kabuuan: ' + peso(monthTotal) : '';
+    const dailyRef = s && s.p ? s.p.amount / s.p.days : 0;
+    let html = '';
+    for (let i = 0; i < first.getDay(); i++) html += '<div class="cal-day blank"></div>';
+    for (let d = 1; d <= days; d++) {
+      const iso = `${calMonth}-${String(d).padStart(2, '0')}`;
+      const tot = perDay[iso] || 0;
+      const cls = ['cal-day'];
+      if (s && iso >= s.p.start && iso <= s.p.end) cls.push('in-plan');
+      if (tot) cls.push('has');
+      if (tot && dailyRef && tot > dailyRef) cls.push('over');
+      if (iso === todayISO()) cls.push('today');
+      if (iso === calSel) cls.push('sel');
+      html += `<button class="${cls.join(' ')}" data-day="${iso}"><span>${d}</span>${tot ? `<span class="amt">${shortPeso(tot)}</span>` : ''}</button>`;
+    }
+    $('calGrid').innerHTML = html;
+    renderDay();
+  }
+  function renderDay() {
+    const list = state.tx.filter(t => t.date === calSel).sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || a.created - b.created);
+    const tot = list.filter(t => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+    $('dayTitle').textContent = new Date(calSel + 'T00:00').toLocaleDateString('fil-PH', { weekday: 'long', month: 'long', day: 'numeric' });
+    $('dayTotal').textContent = tot ? peso(tot) : '';
+    $('dayList').innerHTML = list.map(itemHTML).join('') || '<li class="empty">Walang naitala sa araw na ito.</li>';
+  }
+  $('calGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { calSel = b.dataset.day; renderCal(); } });
+  $('calPrev').onclick = () => shiftMonth(-1);
+  $('calNext').onclick = () => shiftMonth(1);
+  function shiftMonth(n) { const [y, m] = calMonth.split('-').map(Number); calMonth = toISODate(new Date(y, m - 1 + n, 1)).slice(0, 7); renderCal(); }
+  // entries said on the calendar page go to the selected day unless a date is spoken
+  function selNow() { const n = new Date(); const [y, m, d] = calSel.split('-').map(Number); return new Date(y, m - 1, d, n.getHours(), n.getMinutes()).getTime(); }
+  async function calListen() {
+    if (!V.canListen) { toast('Walang voice sa browser na ito — i-type na lang.'); $('calTyped').focus(); return; }
+    if (V.listening) { V.stop(); return; }
+    V.stopSpeaking();
+    let err = null;
+    const text = await V.listen({
+      prefer: t => !!P.extractAmount(P.norm(t)),
+      onStart: () => { setListening(true); $('calHeard').textContent = 'Nakikinig…'; },
+      onInterim: t => $('calHeard').textContent = '“' + t + '”',
+      onEnd: e => { err = e; setListening(false); },
+    });
+    if (text) runCommand(text, { now: selNow() });
+    else $('calHeard').textContent = V.errorText(err) || '🎤 Pindutin ang mic para magdagdag sa araw na ito';
+  }
+  $('calForm').onsubmit = e => { e.preventDefault(); const v = $('calTyped').value.trim(); if (v) { $('calTyped').value = ''; $('calHeard').textContent = '“' + v + '”'; runCommand(v, { now: selNow() }); } };
 
   // ================= DEVELOPER PAGE =================
   function renderDev() {

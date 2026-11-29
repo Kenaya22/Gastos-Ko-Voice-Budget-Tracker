@@ -42,7 +42,13 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 > - Transaction list grouped by day (this budget / all). Tap an item to edit or delete.
 > - Banner when the budget period has ended, with a "Bagong budget" button.
 >
-> **4. Developer page**
+> **4. Calendar page (Kalendaryo)**
+> - Month grid (Lin–Sab) with prev/next buttons and the month's total.
+> - Each day shows its total spent; days inside the budget period are tinted; days over the daily allowance are red; today is outlined.
+> - Tap a day to list its entries sorted by time, with notes. Tap an entry to edit (date, time, note).
+> - Speaking on this page adds to the selected day unless another date is said.
+>
+> **5. Developer page**
 > - Developer card: avatar, **Kenaya22**, "Developer · Gastos Ko", link to github.com/Kenaya22.
 > - About the app: name, version, tech used, where data is stored, link to the repo.
 > - List of all voice commands.
@@ -50,12 +56,17 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 > - Diagnostics: voice input/output support, offline support, installed or not, transaction count, storage used.
 > - Data: export CSV, backup JSON, restore JSON, install app, erase everything (with confirmation).
 >
-> Bottom tab bar on Home and Developer: 🏠 Home · 🎤 (big center mic) · 👨‍💻 Developer.
+> Bottom tab bar: 🏠 Home · 📅 Kalendaryo · 🎤 (big center mic) · 🎯 Budget · 👨‍💻 Developer.
 >
 > ### Voice commands (Home)
 > | Say | Does |
 > |---|---|
 > | "Jollibee 180", "pamasahe 25", "kuryente 1,500", "kape 120 kahapon" | Add an expense (auto category and date) |
+> | "Breakfast silog on Tuesday 9:10 am is 150 note with Ana" | Expense with date, time and note |
+> | "Dinner kahapon alas siyete ng gabi 300", "merienda 3 ng hapon 60" | Tagalog date/time |
+> | "Budget 5000", "Budget 5000 para sa isang linggo", "set budget to 8000 for 2 weeks" | Set the budget by voice |
+> | "Magkano nagastos ko noong Martes?" | Spending on that day |
+> | "Kalendaryo" | Open the calendar |
 > | "Sweldo 15000", "bonus 2000" | Add income |
 > | "Magkano pa natitira?" / "How much is left?" | Speak remaining budget, days left, daily allowance |
 > | "Magkano nagastos ko ngayon?" | Speak today's spending vs today's allowance |
@@ -77,7 +88,9 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 >   Grocery (palengke, puregold…), Shopping (shopee, damit…), Kalusugan (gamot…), Libangan (sine, netflix…),
 >   Edukasyon (tuition, baon…), Pamilya (padala…), Iba pa.
 > - Income words: sweldo, sahod, kita, bonus, benta, refund.
-> - "kahapon" = yesterday, "kamakalawa" = 2 days ago.
+> - Dates: "kahapon", "kamakalawa", weekdays in English/Tagalog ("on Tuesday", "noong Martes" = most recent), "November 25", "the 15th".
+> - Times: "9:10 am", "910 am", "9 pm", "alas nuwebe ng umaga", "alas dose y media", "3 ng hapon". Time is removed before reading the amount, so "910 am is 150" = ₱150 at 9:10.
+> - Notes: everything after "note", "tala", "paalala" or "memo".
 > - Pick the speech alternative that contains an amount.
 >
 > ### Files

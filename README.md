@@ -5,6 +5,7 @@
 ## Pages
 - **Loading** — animated splash screen
 - **Setup** — the app *asks you by voice*: how much is your budget, how long (1 week, 15 days, *hanggang sweldo*…), and what it's for
+- **Kalendaryo** — month calendar with daily totals; tap a day to see entries with time & notes, or add to that day by voice
 - **Home** — remaining budget, daily allowance, today's spending, categories, transactions, big mic
 - **Developer** — about the developer & app, voice commands, settings, diagnostics, backup
 
@@ -12,6 +13,11 @@
 | Say | Does |
 |---|---|
 | "Jollibee 180", "pamasahe 25", "kape 120 kahapon" | add expense (auto category) |
+| "Breakfast silog on Tuesday 9:10 am is 150 note with Ana" | expense with date, time & note |
+| "Dinner kahapon alas siyete ng gabi 300" | Tagalog date & time |
+| "Budget 5000" / "Budget 5000 para sa isang linggo" | set budget by voice |
+| "Magkano nagastos ko noong Martes?" | spending on that day |
+| "Kalendaryo" | open calendar |
 | "Sweldo 15000" | add income |
 | "Magkano pa natitira?" | remaining + daily allowance |
 | "Magkano nagastos ko ngayon?" | today's spending |

@@ -39,4 +39,25 @@ const cmds = [['magkano pa natitira', 'balance'], ['how much is left', 'balance'
   ['saan napunta', 'summary'], ['tulong', 'help'], ['Jollibee 180', 'add'], ['developer', 'dev'], ['asdf', 'unknown']];
 for (const [text, cmd] of cmds) assert.strictEqual(parseCommand(text).cmd, cmd, text);
 
-console.log(`All ${cases.length + 1 + durations.length + 4 + cmds.length} tests passed ✅`);
+// dates, times, notes (Sunday Nov 29 2026, 2:05 pm)
+const sun = new Date(2026, 10, 29, 14, 5).getTime();
+const rich = [
+  ['breakfast silog on Tuesday 910 am is 150', { amount: 150, category: 'pagkain', desc: 'Breakfast silog', date: '2026-11-24', time: '09:10' }],
+  ['breakfast silog on Tuesday 9:10 a.m. is 150', { amount: 150, date: '2026-11-24', time: '09:10' }],
+  ['lunch noong Martes alas dose y media 200 note with officemates', { amount: 200, desc: 'Lunch', time: '12:30', note: 'With officemates' }],
+  ['dinner kahapon 7 pm 350', { amount: 350, date: '2026-11-28', time: '19:00' }],
+  ['merienda 3 ng hapon 60', { amount: 60, time: '15:00' }],
+  ['grab November 25 8:30 pm 245 note pauwi', { amount: 245, category: 'transpo', date: '2026-11-25', time: '20:30', note: 'Pauwi' }],
+  ['load last friday 100', { amount: 100, date: '2026-11-27', time: null }],
+  ['kape 250.50', { amount: 250.5, date: '2026-11-29', time: '14:05' }],
+];
+for (const [text, want] of rich) {
+  const r = parse(text, sun);
+  for (const k of Object.keys(want)) assert.strictEqual(r[k], want[k], text + ' -> ' + k);
+}
+const budgetCmds = [['budget 5000', 'setBudget'], ['budget ko 5000 para sa isang linggo', 'setBudget'], ['set budget to 8000 for 2 weeks', 'setBudget'], ['kalendaryo', 'calendar']];
+for (const [text, cmd] of budgetCmds) assert.strictEqual(parseCommand(text, sun).cmd, cmd, text);
+assert.strictEqual(parseCommand('budget ko 5000 para sa isang linggo', sun).duration.days, 7);
+assert.strictEqual(parseCommand('magkano nagastos ko noong Tuesday', sun).date, '2026-11-24');
+
+console.log(`All ${cases.length + 1 + durations.length + 4 + cmds.length + rich.length + budgetCmds.length + 2} tests passed ✅`);

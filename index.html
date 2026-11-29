@@ -25,7 +25,7 @@
     <div class="load-bar"><i id="loadBar"></i></div>
     <p class="load-text" id="loadText">Inihahanda ang app…</p>
   </div>
-  <p class="splash-foot">by Kenaya22 · v2.0</p>
+  <p class="splash-foot">by Kenaya22 · v2.1</p>
 </section>
 
 <!-- ============ SETUP (voice wizard) ============ -->
@@ -103,6 +103,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
         </button>
         <div class="heard" id="heard">Pindutin at magsalita</div>
+        <div class="muted small center">Hal: "breakfast silog Tuesday 9:10 am 150" · "budget 5000 isang linggo"</div>
         <div class="reply" id="reply"></div>
       </div>
       <div class="chips" id="cmdChips">
@@ -131,6 +132,36 @@
         </select>
       </div>
       <ul class="list" id="list"></ul>
+    </section>
+  </div>
+</section>
+
+<!-- ============ CALENDAR PAGE ============ -->
+<section class="view" id="v-cal" aria-label="Kalendaryo">
+  <div class="wrap">
+    <header class="top">
+      <h1 class="brand sm">Kalendaryo</h1>
+      <div class="row">
+        <button class="icon-btn" id="calPrev" aria-label="Nakaraang buwan">‹</button>
+        <button class="icon-btn" id="calNext" aria-label="Susunod na buwan">›</button>
+      </div>
+    </header>
+    <section class="card">
+      <div class="row between"><h2 id="calTitle" style="margin:0">Buwan</h2><span class="muted" id="calMonthTotal"></span></div>
+      <div class="cal-head"><span>Lin</span><span>Lun</span><span>Mar</span><span>Miy</span><span>Huw</span><span>Biy</span><span>Sab</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend muted small"><span><i class="lg in"></i> pasok sa budget</span><span><i class="lg over"></i> lampas sa kada araw</span></div>
+    </section>
+    <section class="card">
+      <div class="row between"><h2 id="dayTitle" style="margin:0">Araw</h2><b id="dayTotal"></b></div>
+      <ul class="list" id="dayList"></ul>
+      <div class="mic-area" style="margin-top:12px">
+        <div class="heard" id="calHeard">🎤 Pindutin ang mic para magdagdag sa araw na ito</div>
+      </div>
+      <form id="calForm" class="row" style="margin-top:6px">
+        <input id="calTyped" placeholder="hal. lunch 12:30 pm 150 note kasama si Ana" autocomplete="off">
+        <button class="primary" type="submit">Add</button>
+      </form>
     </section>
   </div>
 </section>
@@ -164,6 +195,11 @@
       <h2>Voice commands</h2>
       <ul class="cmds">
         <li><b>"Jollibee 180"</b> — magdagdag ng gastos</li>
+        <li><b>"Breakfast silog on Tuesday 9:10 am 150 note with Ana"</b> — may petsa, oras at note</li>
+        <li><b>"Dinner kahapon alas siyete ng gabi 300"</b> — Tagalog na oras</li>
+        <li><b>"Budget 5000 para sa isang linggo"</b> — i-set ang budget</li>
+        <li><b>"Magkano nagastos ko noong Martes?"</b> — gastos sa araw na iyon</li>
+        <li><b>"Kalendaryo"</b> — buksan ang calendar</li>
         <li><b>"Sweldo 15000"</b> — magdagdag ng kita</li>
         <li><b>"Magkano pa natitira?"</b> — balanse at kada araw</li>
         <li><b>"Magkano nagastos ko ngayon?"</b> — gastos ngayong araw</li>
@@ -216,7 +252,9 @@
 <!-- bottom nav -->
 <nav class="tabbar" id="tabbar" hidden>
   <button data-go="home" class="tab" id="tab-home"><span>🏠</span>Home</button>
-  <button data-go="mic" class="tab mic-tab" aria-label="Magsalita"><span>🎤</span></button>
+  <button data-go="cal" class="tab" id="tab-cal"><span>📅</span>Kalendaryo</button>
+  <button class="tab mic-tab" id="micTab" aria-label="Magsalita"><span>🎤</span></button>
+  <button data-go="setup" class="tab" id="tab-setup"><span>🎯</span>Budget</button>
   <button data-go="dev" class="tab" id="tab-dev"><span>👨‍💻</span>Developer</button>
 </nav>
 
@@ -229,7 +267,9 @@
     <label for="fCat">Kategorya</label><select id="fCat"></select>
     <label for="fType">Uri</label>
     <select id="fType"><option value="expense">Gastos</option><option value="income">Kita</option></select>
-    <label for="fDate">Petsa</label><input id="fDate" type="date" required>
+    <div class="row"><div style="flex:1"><label for="fDate">Petsa</label><input id="fDate" type="date" required></div>
+      <div style="flex:1"><label for="fTime">Oras</label><input id="fTime" type="time"></div></div>
+    <label for="fNote">Note</label><input id="fNote" placeholder="(opsyonal)">
     <div class="row" style="justify-content:space-between;margin-top:16px">
       <button value="delete" class="danger" formnovalidate>Burahin</button>
       <div class="row"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="save">Save</button></div>

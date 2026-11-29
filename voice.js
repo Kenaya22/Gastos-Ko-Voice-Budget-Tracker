@@ -57,7 +57,7 @@
         this.abort();
         const r = new SR();
         rec = r;
-        r.lang = this.lang;
+        r.lang = opts.lang || this.lang;
         r.interimResults = true;
         r.maxAlternatives = 3;
         let finalText = '', error = null;
@@ -78,6 +78,11 @@
         r.onend = () => {
           this.listening = false;
           if (rec === r) rec = null;
+          // phone doesn't support Tagalog recognition: retry once in English (PH)
+          if (error === 'language-not-supported' && !opts._fallback && r.lang !== 'en-PH') {
+            this.lang = 'en-PH';
+            return resolve(this.listen(Object.assign({}, opts, { lang: 'en-PH', _fallback: true })));
+          }
           opts.onEnd && opts.onEnd(error);
           resolve(finalText.trim() || null);
         };
@@ -97,6 +102,9 @@
         'no-speech': 'Walang narinig. Subukan ulit.',
         'audio-capture': 'Walang mikroponong nakita.',
         'network': 'Kailangan ng internet para sa voice.',
+        'language-not-supported': 'Hindi suportado ang wika. Palitan sa Developer → Settings.',
+        'aborted': 'Pindutin ang mic para sumagot.',
+        'start': 'Pindutin ang mic para magsalita.',
       })[code] || '';
     },
   };

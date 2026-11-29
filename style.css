@@ -143,3 +143,24 @@ label.check input{width:auto}
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);max-width:min(420px,calc(100% - 32px));width:100%}
 dialog::backdrop{background:rgba(0,0,0,.4)}
+
+/* calendar */
+.cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-head{margin:12px 0 4px;font-size:.7rem;color:var(--muted);text-align:center;text-transform:uppercase}
+.cal-day{aspect-ratio:1/1.05;border:1px solid transparent;border-radius:10px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:1px;font-size:.85rem;background:var(--bg);min-width:0;cursor:pointer;color:var(--text)}
+.cal-day.blank{background:none;cursor:default}
+.cal-day .amt{font-size:.62rem;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cal-day .dot{width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.cal-day.in-plan{background:color-mix(in srgb,var(--brand) 9%,var(--bg))}
+.cal-day.has .amt{color:var(--brand)}
+.cal-day.over{background:color-mix(in srgb,var(--danger) 14%,var(--bg))}
+.cal-day.over .amt{color:var(--danger)}
+.cal-day.today{border-color:var(--brand);font-weight:700}
+.cal-day.sel{outline:2px solid var(--brand);outline-offset:1px}
+.cal-legend{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px}
+.lg.in{background:color-mix(in srgb,var(--brand) 25%,var(--bg))}.lg.over{background:color-mix(in srgb,var(--danger) 35%,var(--bg))}
+.item .time{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.item .note{font-size:.78rem;color:var(--muted);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab{padding:4px 6px}
