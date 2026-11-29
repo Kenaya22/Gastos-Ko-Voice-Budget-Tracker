@@ -9,6 +9,9 @@ Copy this prompt into an AI coding assistant to rebuild, extend, or remix the ap
 > Build **Gastos Ko**, a mobile-first **voice budget tracker** web app for Filipinos.
 > Plain HTML, CSS and JavaScript only (no frameworks, no build step), installable as a **PWA** that works offline,
 > hosted on **GitHub Pages** straight from a branch. All data is saved on the device (`localStorage`). No server, no login.
+> Visual style: soft glass cards with blur, glowing teal→mint gradients with warm gold accents, a faint grid background, font Plus Jakarta Sans,
+> pill buttons, a floating rounded tab bar, a glowing 3D-like mic button with pulsing halos and equalizer bars while listening,
+> a gradient budget hero card with a progress ring, colored icon tiles per category, smooth staggered entrance animations and number count-up.
 > UI language: **Tagalog / Taglish**. Currency: **₱ (PHP)**. Light and dark mode. Teal brand color `#0f766e`.
 >
 > Everything must work by **voice** (Web Speech API: `SpeechRecognition` to listen, `speechSynthesis` to talk back),

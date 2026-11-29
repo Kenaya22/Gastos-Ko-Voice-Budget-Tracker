@@ -2,12 +2,29 @@
 (function () {
   const P = window.GastosParser, V = window.Voice;
   const { CATEGORIES, toISODate } = P;
-  const VERSION = '2.1';
+  const VERSION = '3.0';
   const KEY = 'gastosko.v1';
   const $ = id => document.getElementById(id);
   const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const say$ = n => Math.round(n) + ' pesos';
   const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES.find(c => c.id === 'iba');
+  const CAT_COLORS = { pagkain: '#f59e0b', transpo: '#3b82f6', bills: '#eab308', grocery: '#22c55e', shopping: '#ec4899', health: '#ef4444',
+    saya: '#8b5cf6', school: '#0ea5e9', pamilya: '#f97316', iba: '#64748b', kita: '#16a34a' };
+  const catColor = id => CAT_COLORS[id] || '#14b8a6';
+  // animated number count-up
+  const shown = new WeakMap();
+  function countTo(el, value) {
+    const from = shown.has(el) ? shown.get(el) : 0;
+    shown.set(el, value);
+    if (from === value || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = peso(value); return; }
+    const t0 = performance.now(), dur = 700;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = peso(Math.round(from + (value - from) * e));
+      if (k < 1) requestAnimationFrame(step); else el.textContent = peso(value);
+    };
+    requestAnimationFrame(step);
+  }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const todayISO = () => toISODate(new Date());
 
@@ -243,11 +260,15 @@
     $('planLabel').textContent = s.p.label;
     $('planDays').textContent = s.ended ? 'Tapos na' : `${s.daysLeft} araw na lang`;
     $('endedBanner').hidden = !s.ended;
-    $('remaining').textContent = peso(s.remaining);
-    $('remaining').style.color = s.remaining < 0 ? 'var(--danger)' : '';
+    countTo($('remaining'), s.remaining);
+    $('remaining').classList.toggle('neg', s.remaining < 0);
     $('planTotal').textContent = peso(s.p.amount) + ` · ${fmtDate(s.p.start)} – ${fmtDate(s.p.end)}`;
     const pct = s.p.amount ? Math.min(100, s.spent / s.p.amount * 100) : 0;
     setBar($('budgetBar'), pct);
+    const ring = $('ringFg');
+    ring.style.strokeDashoffset = String(314.16 * (1 - pct / 100));
+    ring.classList.toggle('warn', pct >= 80 && pct < 100); ring.classList.toggle('over', pct >= 100);
+    $('ringPct').textContent = Math.round(s.p.amount ? s.spent / s.p.amount * 100 : 0) + '%';
     $('sDaily').textContent = s.ended ? '—' : peso(Math.floor(s.daily));
     $('sToday').textContent = peso(s.spentToday);
     $('sSpent').textContent = peso(s.spent);
@@ -260,7 +281,8 @@
     const max = rows.length ? rows[0][1] : 1;
     $('cats').innerHTML = rows.length ? rows.map(([id, v]) => {
       const c = catOf(id);
-      return `<div class="cat"><div class="row between"><span>${c.icon} ${c.name}</span><span class="amt">${peso(v)} <span class="muted">${s.spent ? Math.round(v / s.spent * 100) : 0}%</span></span></div><div class="bar"><i style="width:${v / max * 100}%"></i></div></div>`;
+      const col = catColor(id);
+      return `<div class="cat"><div class="row between"><span class="cat-name"><span class="ico" style="--c:${col}">${c.icon}</span>${c.name}</span><span class="amt">${peso(v)} <span class="muted">${s.spent ? Math.round(v / s.spent * 100) : 0}%</span></span></div><div class="bar"><i style="width:${v / max * 100}%;background:linear-gradient(90deg,${col},color-mix(in srgb,${col} 60%,#fff))"></i></div></div>`;
     }).join('') : '<div class="empty">Wala pang gastos. Sabihin: "pamasahe 25" 🎤</div>';
 
     const txs = $('range').value === 'all' ? state.tx : s.inPlan;
@@ -284,7 +306,7 @@
   }
   function itemHTML(t) {
     const c = catOf(t.category);
-    return `<li class="item" data-id="${t.id}"><div class="ico">${c.icon}</div>
+    return `<li class="item" data-id="${t.id}"><div class="ico" style="--c:${catColor(t.category)}">${c.icon}</div>
       <div class="desc"><div>${esc(t.desc)}</div><div class="muted">${c.name}${t.time ? ' · ' + fmtTime(t.time) : ''}</div>${t.note ? `<div class="note">📝 ${esc(t.note)}</div>` : ''}</div>
       <div class="amt ${t.type === 'income' ? 'inc' : ''}">${t.type === 'income' ? '+' : '−'}${peso(t.amount)}</div></li>`;
   }

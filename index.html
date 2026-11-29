@@ -9,6 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,7 +24,7 @@
     <div class="load-bar"><i id="loadBar"></i></div>
     <p class="load-text" id="loadText">Inihahanda ang app…</p>
   </div>
-  <p class="splash-foot">by K &amp; A Studios · v2.1</p>
+  <p class="splash-foot">by K &amp; A Studios · v3.0</p>
 </section>
 
 <!-- ============ SETUP (voice wizard) ============ -->
@@ -44,6 +47,7 @@
       <div class="chat" id="chat"></div>
       <div class="card">
         <div class="mic-area">
+          <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <button class="mic" id="wizMic" aria-label="Sumagot gamit ang boses">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
           </button>
@@ -76,30 +80,41 @@
       <button class="primary sm" data-go="setup">Bagong budget</button>
     </div>
 
-    <section class="card plan">
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
       <div class="row between">
-        <div class="muted" id="planLabel">Budget</div>
-        <div class="pill" id="planDays">— araw</div>
+        <span class="hero-label" id="planLabel">Budget</span>
+        <span class="pill glass" id="planDays">— araw</span>
       </div>
-      <div class="big" id="remaining">₱0</div>
-      <div class="muted">natitira sa <span id="planTotal">₱0</span></div>
-      <div class="bar"><i id="budgetBar"></i></div>
+      <div class="hero-main">
+        <div class="hero-money">
+          <div class="hero-sub">Natitira</div>
+          <div class="big" id="remaining">₱0</div>
+          <div class="hero-sub">sa <span id="planTotal">₱0</span></div>
+        </div>
+        <div class="ring" aria-hidden="true">
+          <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="50"/><circle class="ring-fg" id="ringFg" cx="60" cy="60" r="50"/></svg>
+          <div class="ring-txt"><b id="ringPct">0%</b><span>nagamit</span></div>
+        </div>
+      </div>
+      <div class="bar" hidden><i id="budgetBar"></i></div>
       <div class="stats">
-        <div class="stat"><span class="muted">Kada araw</span><b id="sDaily">₱0</b></div>
-        <div class="stat"><span class="muted">Ngayon</span><b id="sToday">₱0</b></div>
-        <div class="stat"><span class="muted">Nagastos</span><b id="sSpent">₱0</b></div>
+        <div class="stat"><span>Kada araw</span><b id="sDaily">₱0</b></div>
+        <div class="stat"><span>Ngayon</span><b id="sToday">₱0</b></div>
+        <div class="stat"><span>Nagastos</span><b id="sSpent">₱0</b></div>
       </div>
-      <div class="today-meter"><div class="row between muted"><span>Pwede pang gastusin ngayon</span><b id="todayLeft">₱0</b></div><div class="bar thin"><i id="todayBar"></i></div></div>
-      <div class="muted small" id="incomeLine"></div>
+      <div class="today-meter"><div class="row between"><span>Pwede pang gastusin ngayon</span><b id="todayLeft">₱0</b></div><div class="bar thin"><i id="todayBar"></i></div></div>
+      <div class="small hero-sub" id="incomeLine"></div>
     </section>
 
-    <section class="card">
+    <section class="card voice-card">
       <div class="mic-area">
+        <div class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <button class="mic" id="mic" aria-label="Magsalita">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
         </button>
         <div class="heard" id="heard">Pindutin at magsalita</div>
-        <div class="muted small center">Hal: "breakfast silog Tuesday 9:10 am 150" · "budget 5000 isang linggo"</div>
+        <div class="example">Hal: <b>"breakfast silog Tuesday 9:10 am 150"</b> · <b>"budget 5000 isang linggo"</b></div>
         <div class="reply" id="reply"></div>
       </div>
       <div class="chips" id="cmdChips">
@@ -116,12 +131,12 @@
     </section>
 
     <section class="card">
-      <h2>Saan napunta ang pera</h2>
+      <h2><span class="h-ico">📊</span> Saan napunta ang pera</h2>
       <div class="cats" id="cats"></div>
     </section>
 
     <section class="card">
-      <div class="row between"><h2>Mga transaksyon</h2>
+      <div class="row between"><h2><span class="h-ico">🧾</span> Mga transaksyon</h2>
         <select id="range" class="sm-select" aria-label="Ipakita">
           <option value="plan">Itong budget</option>
           <option value="all">Lahat</option>
