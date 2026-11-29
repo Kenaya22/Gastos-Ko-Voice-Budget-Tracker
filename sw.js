@@ -1,6 +1,6 @@
 // Gastos Ko service worker — makes the app work offline.
-const CACHE = 'gastosko-v4';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'voice.js', 'manifest.webmanifest', 'icon.svg', 'ka-studios.jpg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'gastosko-v5';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'parser.js', 'voice.js', 'manifest.webmanifest', 'splash.jpg', 'ka-studios.jpg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

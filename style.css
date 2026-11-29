@@ -32,20 +32,19 @@ h2{font-size:1rem;margin:0 0 10px}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0 4px;gap:12px}
 
 /* loading */
-.loading.active{display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--brand) 18%,var(--bg)),var(--bg) 70%)}
-.splash{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
-.logo-wrap{position:relative;width:120px;height:120px;margin-bottom:20px}
-.logo{width:120px;height:120px;border-radius:28px;position:relative;z-index:1;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
-.ring{position:absolute;inset:0;border-radius:32px;border:3px solid var(--brand);opacity:0;animation:ring 1.8s ease-out infinite}
-.ring.r2{animation-delay:.9s}
-@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.6);opacity:0}}
-.tag{color:var(--muted);margin:6px 0 28px}
-.load-bar{width:200px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
-.load-bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .25s}
-.load-text{font-size:.8rem;color:var(--muted);margin-top:10px;min-height:1.2em}
-.splash-foot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);font-size:.75rem;color:var(--muted);margin:0}
+.loading.active{display:block;position:relative;overflow:hidden;
+  background:#e6f6f3 url("splash.jpg") center top/cover no-repeat}
+@media (min-aspect-ratio:9/16){.loading.active{background-size:auto 100%;background-color:#e6f6f3}}
+.splash{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 56px);display:flex;flex-direction:column;
+  align-items:center;text-align:center;padding:0 24px;animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.loading .brand{color:#11201d;font-size:2.6rem}
+.loading .brand span{color:#0f766e}
+.tag{color:#3e5551;margin:6px 0 24px}
+.load-bar{width:220px;height:8px;border-radius:99px;background:rgba(15,118,110,.15);overflow:hidden}
+.load-bar i{display:block;height:100%;width:0;background:#0f766e;border-radius:99px;transition:width .25s}
+.load-text{font-size:.85rem;color:#3e5551;margin-top:10px;min-height:1.2em}
+.splash-foot{position:absolute;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) + 18px);font-size:.75rem;color:#5d6f6b;margin:0}
 
 /* cards & bits */
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}
